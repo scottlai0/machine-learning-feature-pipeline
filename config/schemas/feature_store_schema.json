@@ -1,0 +1,170 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Vertex AI Feature Store Schema",
+  "description": "Schema definition for features stored in Vertex AI Feature Store",
+  "type": "object",
+  "properties": {
+    "entity_types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entity_type_id": {
+            "type": "string",
+            "description": "Unique identifier for the entity type"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the entity type"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "feature_id": {
+                  "type": "string",
+                  "description": "Unique identifier for the feature"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "Description of the feature"
+                },
+                "value_type": {
+                  "type": "string",
+                  "enum": ["BOOL", "BOOL_ARRAY", "DOUBLE", "DOUBLE_ARRAY", "INT64", "INT64_ARRAY", "STRING", "STRING_ARRAY", "BYTES"],
+                  "description": "Data type of the feature value"
+                },
+                "monitoring_config": {
+                  "type": "object",
+                  "properties": {
+                    "snapshot_analysis": {
+                      "type": "object",
+                      "properties": {
+                        "disabled": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "monitoring_interval_days": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "default": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "required": ["feature_id", "value_type"]
+            }
+          }
+        },
+        "required": ["entity_type_id", "features"]
+      }
+    }
+  },
+  "definitions": {
+    "user_features": {
+      "entity_type_id": "users",
+      "description": "User-level features",
+      "features": [
+        {
+          "feature_id": "user_age",
+          "description": "User age in years",
+          "value_type": "INT64"
+        },
+        {
+          "feature_id": "user_tenure_days",
+          "description": "Days since user registration",
+          "value_type": "INT64"
+        },
+        {
+          "feature_id": "user_country",
+          "description": "User country code",
+          "value_type": "STRING"
+        },
+        {
+          "feature_id": "total_purchases_30d",
+          "description": "Total purchases in last 30 days",
+          "value_type": "INT64"
+        },
+        {
+          "feature_id": "total_spend_30d",
+          "description": "Total spend in last 30 days",
+          "value_type": "DOUBLE"
+        },
+        {
+          "feature_id": "avg_order_value_30d",
+          "description": "Average order value in last 30 days",
+          "value_type": "DOUBLE"
+        },
+        {
+          "feature_id": "total_purchases_7d",
+          "description": "Total purchases in last 7 days",
+          "value_type": "INT64"
+        },
+        {
+          "feature_id": "total_spend_7d",
+          "description": "Total spend in last 7 days",
+          "value_type": "DOUBLE"
+        },
+        {
+          "feature_id": "days_since_last_purchase",
+          "description": "Days since last purchase",
+          "value_type": "INT64"
+        },
+        {
+          "feature_id": "days_since_last_login",
+          "description": "Days since last login",
+          "value_type": "INT64"
+        },
+        {
+          "feature_id": "favorite_category",
+          "description": "Most frequently purchased category",
+          "value_type": "STRING"
+        },
+        {
+          "feature_id": "purchase_frequency_score",
+          "description": "Purchase frequency score (0-100)",
+          "value_type": "DOUBLE"
+        }
+      ]
+    },
+    "product_features": {
+      "entity_type_id": "products",
+      "description": "Product-level features",
+      "features": [
+        {
+          "feature_id": "product_price",
+          "description": "Current product price",
+          "value_type": "DOUBLE"
+        },
+        {
+          "feature_id": "product_category",
+          "description": "Product category",
+          "value_type": "STRING"
+        },
+        {
+          "feature_id": "product_popularity_30d",
+          "description": "Purchase count in last 30 days",
+          "value_type": "INT64"
+        },
+        {
+          "feature_id": "product_revenue_30d",
+          "description": "Revenue in last 30 days",
+          "value_type": "DOUBLE"
+        },
+        {
+          "feature_id": "product_avg_rating",
+          "description": "Average product rating",
+          "value_type": "DOUBLE"
+        },
+        {
+          "feature_id": "product_review_count",
+          "description": "Total review count",
+          "value_type": "INT64"
+        }
+      ]
+    }
+  }
+}

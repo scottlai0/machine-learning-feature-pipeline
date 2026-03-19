@@ -1,0 +1,140 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Training Data Schema",
+  "description": "Schema for ML training datasets with point-in-time correct features",
+  "type": "object",
+  "properties": {
+    "entity_id": {
+      "type": "string",
+      "description": "Unique identifier for the entity (user_id, product_id, etc.)"
+    },
+    "feature_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when features were computed (for point-in-time correctness)"
+    },
+    "label": {
+      "type": ["number", "string", "boolean", "null"],
+      "description": "Target label for supervised learning"
+    },
+    "features": {
+      "type": "object",
+      "description": "Feature values",
+      "additionalProperties": true
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "dataset_version": {
+          "type": "string",
+          "description": "Version of the training dataset"
+        },
+        "feature_version": {
+          "type": "string",
+          "description": "Version of feature definitions used"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When this training example was created"
+        }
+      }
+    }
+  },
+  "required": ["entity_id", "feature_timestamp", "features"],
+  "examples": [
+    {
+      "entity_id": "user_12345",
+      "feature_timestamp": "2026-03-15T10:00:00Z",
+      "label": 1,
+      "features": {
+        "user_age": 35,
+        "user_tenure_days": 450,
+        "total_purchases_30d": 5,
+        "total_spend_30d": 250.50,
+        "avg_order_value_30d": 50.10,
+        "days_since_last_purchase": 3,
+        "purchase_frequency_score": 75.0
+      },
+      "metadata": {
+        "dataset_version": "v1.0",
+        "feature_version": "v1.2",
+        "created_at": "2026-03-19T08:00:00Z"
+      }
+    }
+  ],
+  "definitions": {
+    "churn_prediction_schema": {
+      "type": "object",
+      "properties": {
+        "entity_id": {
+          "type": "string"
+        },
+        "feature_timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "label": {
+          "type": "integer",
+          "enum": [0, 1],
+          "description": "0 = not churned, 1 = churned"
+        },
+        "features": {
+          "type": "object",
+          "properties": {
+            "user_tenure_days": {"type": "integer"},
+            "total_purchases_30d": {"type": "integer"},
+            "total_spend_30d": {"type": "number"},
+            "days_since_last_purchase": {"type": "integer"},
+            "days_since_last_login": {"type": "integer"},
+            "purchase_frequency_score": {"type": "number"},
+            "avg_order_value_30d": {"type": "number"}
+          },
+          "required": [
+            "user_tenure_days",
+            "total_purchases_30d",
+            "total_spend_30d",
+            "days_since_last_purchase",
+            "purchase_frequency_score"
+          ]
+        }
+      },
+      "required": ["entity_id", "feature_timestamp", "label", "features"]
+    },
+    "fraud_detection_schema": {
+      "type": "object",
+      "properties": {
+        "entity_id": {
+          "type": "string"
+        },
+        "feature_timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "label": {
+          "type": "integer",
+          "enum": [0, 1],
+          "description": "0 = legitimate, 1 = fraud"
+        },
+        "features": {
+          "type": "object",
+          "properties": {
+            "total_purchases_7d": {"type": "integer"},
+            "total_spend_7d": {"type": "number"},
+            "avg_order_value_30d": {"type": "number"},
+            "user_country": {"type": "string"},
+            "days_since_last_purchase": {"type": "integer"},
+            "user_session_duration_minutes": {"type": "number"}
+          },
+          "required": [
+            "total_purchases_7d",
+            "total_spend_7d",
+            "avg_order_value_30d",
+            "user_country"
+          ]
+        }
+      },
+      "required": ["entity_id", "feature_timestamp", "label", "features"]
+    }
+  }
+}

@@ -1,0 +1,182 @@
+# ML Feature Pipeline Configuration
+
+# GCP Configuration
+gcp:
+  project_id: "your-gcp-project-id"
+  region: "us-central1"
+  location: "us-central1"  # For Vertex AI Feature Store
+
+# BigQuery Configuration
+bigquery:
+  dataset_raw: "feature_engineering_raw"
+  dataset_features: "feature_engineering"
+  dataset_monitoring: "feature_monitoring"
+  
+  # Source tables
+  source_tables:
+    users: "operational_data.users"
+    transactions: "operational_data.transactions"
+    products: "operational_data.products"
+    events: "operational_data.user_events"
+  
+  # Feature tables
+  feature_tables:
+    user_features: "user_features"
+    product_features: "product_features"
+    user_product_features: "user_product_features"
+  
+  # Monitoring tables
+  monitoring_tables:
+    feature_stats: "feature_statistics"
+    drift_metrics: "drift_metrics"
+    quality_metrics: "quality_metrics"
+
+# Vertex AI Feature Store Configuration
+vertex_ai:
+  feature_store_id: "ml-feature-store"
+  
+  # Entity types
+  entity_types:
+    users:
+      name: "users"
+      description: "User entity for user-level features"
+      monitoring_config:
+        snapshot_analysis:
+          disabled: false
+          monitoring_interval_days: 1
+    
+    products:
+      name: "products"
+      description: "Product entity for product-level features"
+      monitoring_config:
+        snapshot_analysis:
+          disabled: false
+          monitoring_interval_days: 1
+    
+    user_products:
+      name: "user_products"
+      description: "User-Product interaction features"
+      monitoring_config:
+        snapshot_analysis:
+          disabled: false
+          monitoring_interval_days: 1
+
+# Feature Engineering Configuration
+feature_engineering:
+  # Batch feature computation
+  batch:
+    schedule: "0 2 * * *"  # Daily at 2 AM UTC
+    lookback_days: 90
+    batch_size: 10000
+    
+  # Streaming feature computation
+  streaming:
+    pubsub_topic: "feature-updates"
+    pubsub_subscription: "feature-updates-sub"
+    window_size_seconds: 300  # 5 minutes
+    
+  # Feature computation windows
+  windows:
+    - name: "7d"
+      days: 7
+    - name: "30d"
+      days: 30
+    - name: "90d"
+      days: 90
+
+# Feature Store Ingestion
+ingestion:
+  batch_size: 1000
+  max_workers: 10
+  retry_attempts: 3
+  retry_delay_seconds: 5
+
+# Feature Validation
+validation:
+  # Schema validation
+  schema_validation: true
+  
+  # Value validation
+  value_validation:
+    enabled: true
+    null_threshold: 0.1  # Max 10% null values
+    
+  # Distribution validation
+  distribution_validation:
+    enabled: true
+    drift_threshold: 0.1  # 10% drift threshold
+    
+  # Freshness validation
+  freshness_validation:
+    enabled: true
+    max_age_hours: 48
+
+# Monitoring Configuration
+monitoring:
+  # Feature drift detection
+  drift_detection:
+    enabled: true
+    baseline_days: 30
+    comparison_days: 7
+    statistical_tests:
+      - "kolmogorov_smirnov"
+      - "chi_squared"
+    
+  # Feature quality metrics
+  quality_metrics:
+    enabled: true
+    metrics:
+      - "completeness"
+      - "uniqueness"
+      - "validity"
+      - "consistency"
+  
+  # Alerting
+  alerting:
+    enabled: true
+    email_recipients:
+      - "data-team@example.com"
+    slack_webhook: ""
+
+# Logging Configuration
+logging:
+  level: "INFO"
+  format: "json"
+  log_to_cloud: true
+  
+# Cloud Storage Configuration
+storage:
+  bucket: "ml-feature-pipeline-artifacts"
+  paths:
+    feature_metadata: "metadata/features/"
+    validation_reports: "reports/validation/"
+    drift_reports: "reports/drift/"
+    backfill_data: "backfill/"
+
+# Dataflow Configuration (for streaming)
+dataflow:
+  job_name: "ml-feature-streaming-pipeline"
+  temp_location: "gs://ml-feature-pipeline-artifacts/temp/"
+  staging_location: "gs://ml-feature-pipeline-artifacts/staging/"
+  max_num_workers: 10
+  machine_type: "n1-standard-4"
+  disk_size_gb: 100
+  
+# Cloud Scheduler Configuration
+scheduler:
+  timezone: "UTC"
+  jobs:
+    batch_features:
+      name: "daily-feature-computation"
+      schedule: "0 2 * * *"
+      description: "Daily batch feature computation"
+    
+    feature_monitoring:
+      name: "hourly-feature-monitoring"
+      schedule: "0 * * * *"
+      description: "Hourly feature quality monitoring"
+    
+    drift_detection:
+      name: "daily-drift-detection"
+      schedule: "0 4 * * *"
+      description: "Daily feature drift detection"

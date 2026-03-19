@@ -1,0 +1,313 @@
+# Feature Definitions for ML Feature Store
+# This file defines all features, their computation logic, and metadata
+
+# User Features
+user_features:
+  # Demographic Features
+  - name: "user_age"
+    description: "User age in years"
+    value_type: "INT64"
+    entity_type: "users"
+    source: "operational_data.users"
+    computation: "CURRENT_DATE() - birth_date"
+    update_frequency: "daily"
+    
+  - name: "user_tenure_days"
+    description: "Days since user registration"
+    value_type: "INT64"
+    entity_type: "users"
+    source: "operational_data.users"
+    computation: "DATE_DIFF(CURRENT_DATE(), registration_date, DAY)"
+    update_frequency: "daily"
+  
+  - name: "user_country"
+    description: "User country code"
+    value_type: "STRING"
+    entity_type: "users"
+    source: "operational_data.users"
+    computation: "country_code"
+    update_frequency: "daily"
+  
+  # Transaction-based Features (30-day window)
+  - name: "total_purchases_30d"
+    description: "Total number of purchases in last 30 days"
+    value_type: "INT64"
+    entity_type: "users"
+    source: "operational_data.transactions"
+    computation: |
+      COUNT(DISTINCT transaction_id)
+      WHERE transaction_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
+      AND status = 'completed'
+    update_frequency: "daily"
+    window: "30d"
+    
+  - name: "total_spend_30d"
+    description: "Total spend amount in last 30 days"
+    value_type: "DOUBLE"
+    entity_type: "users"
+    source: "operational_data.transactions"
+    computation: |
+      SUM(amount)
+      WHERE transaction_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
+      AND status = 'completed'
+    update_frequency: "daily"
+    window: "30d"
+    
+  - name: "avg_order_value_30d"
+    description: "Average order value in last 30 days"
+    value_type: "DOUBLE"
+    entity_type: "users"
+    source: "operational_data.transactions"
+    computation: |
+      AVG(amount)
+      WHERE transaction_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
+      AND status = 'completed'
+    update_frequency: "daily"
+    window: "30d"
+  
+  # Transaction-based Features (7-day window)
+  - name: "total_purchases_7d"
+    description: "Total number of purchases in last 7 days"
+    value_type: "INT64"
+    entity_type: "users"
+    source: "operational_data.transactions"
+    computation: |
+      COUNT(DISTINCT transaction_id)
+      WHERE transaction_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)
+      AND status = 'completed'
+    update_frequency: "daily"
+    window: "7d"
+    
+  - name: "total_spend_7d"
+    description: "Total spend amount in last 7 days"
+    value_type: "DOUBLE"
+    entity_type: "users"
+    source: "operational_data.transactions"
+    computation: |
+      SUM(amount)
+      WHERE transaction_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)
+      AND status = 'completed'
+    update_frequency: "daily"
+    window: "7d"
+  
+  # Recency Features
+  - name: "days_since_last_purchase"
+    description: "Days since last purchase"
+    value_type: "INT64"
+    entity_type: "users"
+    source: "operational_data.transactions"
+    computation: |
+      DATE_DIFF(CURRENT_DATE(), MAX(transaction_date), DAY)
+      WHERE status = 'completed'
+    update_frequency: "daily"
+    
+  - name: "days_since_last_login"
+    description: "Days since last login"
+    value_type: "INT64"
+    entity_type: "users"
+    source: "operational_data.user_events"
+    computation: |
+      DATE_DIFF(CURRENT_DATE(), MAX(event_timestamp), DAY)
+      WHERE event_type = 'login'
+    update_frequency: "daily"
+  
+  # Behavioral Features
+  - name: "favorite_category"
+    description: "Most frequently purchased product category"
+    value_type: "STRING"
+    entity_type: "users"
+    source: "operational_data.transactions JOIN operational_data.products"
+    computation: |
+      MODE(products.category)
+      WHERE transaction_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 90 DAY)
+    update_frequency: "daily"
+    window: "90d"
+    
+  - name: "purchase_frequency_score"
+    description: "Purchase frequency score (0-100)"
+    value_type: "DOUBLE"
+    entity_type: "users"
+    source: "operational_data.transactions"
+    computation: |
+      CASE 
+        WHEN COUNT(*) >= 20 THEN 100
+        WHEN COUNT(*) >= 10 THEN 75
+        WHEN COUNT(*) >= 5 THEN 50
+        WHEN COUNT(*) >= 1 THEN 25
+        ELSE 0
+      END
+      WHERE transaction_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 90 DAY)
+    update_frequency: "daily"
+    window: "90d"
+
+# Product Features
+product_features:
+  - name: "product_price"
+    description: "Current product price"
+    value_type: "DOUBLE"
+    entity_type: "products"
+    source: "operational_data.products"
+    computation: "price"
+    update_frequency: "daily"
+    
+  - name: "product_category"
+    description: "Product category"
+    value_type: "STRING"
+    entity_type: "products"
+    source: "operational_data.products"
+    computation: "category"
+    update_frequency: "daily"
+    
+  - name: "product_popularity_30d"
+    description: "Number of times product was purchased in last 30 days"
+    value_type: "INT64"
+    entity_type: "products"
+    source: "operational_data.transactions"
+    computation: |
+      COUNT(DISTINCT transaction_id)
+      WHERE transaction_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
+      AND status = 'completed'
+    update_frequency: "daily"
+    window: "30d"
+    
+  - name: "product_revenue_30d"
+    description: "Total revenue from product in last 30 days"
+    value_type: "DOUBLE"
+    entity_type: "products"
+    source: "operational_data.transactions"
+    computation: |
+      SUM(amount)
+      WHERE transaction_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
+      AND status = 'completed'
+    update_frequency: "daily"
+    window: "30d"
+    
+  - name: "product_avg_rating"
+    description: "Average product rating"
+    value_type: "DOUBLE"
+    entity_type: "products"
+    source: "operational_data.product_reviews"
+    computation: "AVG(rating)"
+    update_frequency: "daily"
+    
+  - name: "product_review_count"
+    description: "Total number of product reviews"
+    value_type: "INT64"
+    entity_type: "products"
+    source: "operational_data.product_reviews"
+    computation: "COUNT(*)"
+    update_frequency: "daily"
+
+# User-Product Interaction Features
+user_product_features:
+  - name: "user_product_view_count_30d"
+    description: "Number of times user viewed product in last 30 days"
+    value_type: "INT64"
+    entity_type: "user_products"
+    source: "operational_data.user_events"
+    computation: |
+      COUNT(*)
+      WHERE event_type = 'product_view'
+      AND event_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
+    update_frequency: "streaming"
+    window: "30d"
+    
+  - name: "user_product_cart_adds_30d"
+    description: "Number of times user added product to cart in last 30 days"
+    value_type: "INT64"
+    entity_type: "user_products"
+    source: "operational_data.user_events"
+    computation: |
+      COUNT(*)
+      WHERE event_type = 'add_to_cart'
+      AND event_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
+    update_frequency: "streaming"
+    window: "30d"
+    
+  - name: "user_product_purchase_count"
+    description: "Total number of times user purchased this product"
+    value_type: "INT64"
+    entity_type: "user_products"
+    source: "operational_data.transactions"
+    computation: |
+      COUNT(DISTINCT transaction_id)
+      WHERE status = 'completed'
+    update_frequency: "daily"
+    
+  - name: "user_product_last_interaction_days"
+    description: "Days since user last interacted with product"
+    value_type: "INT64"
+    entity_type: "user_products"
+    source: "operational_data.user_events"
+    computation: |
+      DATE_DIFF(CURRENT_DATE(), MAX(DATE(event_timestamp)), DAY)
+    update_frequency: "daily"
+
+# Real-time Streaming Features
+streaming_features:
+  - name: "user_session_duration_minutes"
+    description: "Current session duration in minutes"
+    value_type: "DOUBLE"
+    entity_type: "users"
+    source: "streaming:user_events"
+    computation: "session_duration_minutes"
+    update_frequency: "streaming"
+    window: "session"
+    
+  - name: "user_page_views_1h"
+    description: "Number of page views in last hour"
+    value_type: "INT64"
+    entity_type: "users"
+    source: "streaming:user_events"
+    computation: |
+      COUNT(*)
+      WHERE event_type = 'page_view'
+      AND event_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 1 HOUR)
+    update_frequency: "streaming"
+    window: "1h"
+    
+  - name: "user_clicks_5m"
+    description: "Number of clicks in last 5 minutes"
+    value_type: "INT64"
+    entity_type: "users"
+    source: "streaming:user_events"
+    computation: |
+      COUNT(*)
+      WHERE event_type = 'click'
+      AND event_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 5 MINUTE)
+    update_frequency: "streaming"
+    window: "5m"
+
+# Feature Groups for ML Models
+feature_groups:
+  churn_prediction:
+    description: "Features for churn prediction model"
+    features:
+      - "user_tenure_days"
+      - "total_purchases_30d"
+      - "total_spend_30d"
+      - "days_since_last_purchase"
+      - "days_since_last_login"
+      - "purchase_frequency_score"
+      - "avg_order_value_30d"
+      
+  fraud_detection:
+    description: "Features for fraud detection model"
+    features:
+      - "total_purchases_7d"
+      - "total_spend_7d"
+      - "avg_order_value_30d"
+      - "user_country"
+      - "days_since_last_purchase"
+      - "user_session_duration_minutes"
+      
+  product_recommendation:
+    description: "Features for product recommendation model"
+    features:
+      - "favorite_category"
+      - "total_purchases_30d"
+      - "user_product_view_count_30d"
+      - "user_product_cart_adds_30d"
+      - "product_popularity_30d"
+      - "product_avg_rating"
+      - "user_product_last_interaction_days"
